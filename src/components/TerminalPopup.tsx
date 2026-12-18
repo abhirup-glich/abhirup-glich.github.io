@@ -1,37 +1,37 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Terminal, X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Terminal, X } from "lucide-react";
 
 interface TerminalLine {
-  type: 'input' | 'output' | 'error' | 'link';
+  type: "input" | "output" | "error" | "link";
   content: string;
   href?: string;
 }
 
 export default function TerminalPopup() {
   const [isOpen, setIsOpen] = useState(false);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [logs, setLogs] = useState<TerminalLine[]>([
-    { type: 'output', content: 'Welcome to Abhirup Sarkar OS v1.0.0' },
-    { type: 'output', content: 'Type "help" to see available commands.' },
+    { type: "output", content: "Welcome to ABHIRUP.OS Quick Shell" },
+    { type: "output", content: 'Type "help" to see available commands.' },
   ]);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [isTyping, setIsGlitching] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleKeyDownShortcut = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key === '`') {
+      if (e.ctrlKey && e.key === "`") {
         setIsOpen((prev) => !prev);
       }
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === "Escape" && isOpen) {
         setIsOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDownShortcut);
-    return () => window.removeEventListener('keydown', handleKeyDownShortcut);
+    window.addEventListener("keydown", handleKeyDownShortcut);
+    return () => window.removeEventListener("keydown", handleKeyDownShortcut);
   }, [isOpen]);
 
   useEffect(() => {
@@ -43,20 +43,26 @@ export default function TerminalPopup() {
     }
   }, [logs, isOpen]);
 
-  const commands: Record<string, string | (() => string) | { name: string; href: string }[]> = {
-    help: "Available commands: about, skills, projects, socials, studio, contact, clear, history, exit",
-    about: "ABHIRUP SARKAR — Software Developer, AI Engineer & Cybersecurity Analyst. Specializing in ethical hacking, full-stack systems, computer vision, and crafting intuitive UI/UX experiences.",
-    skills: "CORE STACK: Python, TypeScript, React, Next.js, OpenCV, MediaPipe, Supabase, Docker, Linux, Metasploit, Wireshark.",
-    projects: "PROJECT ARCHIVE: Curated projects spanning Applications & Software, AI & Automation, Web Dev, Cybersecurity, and Startups. (Type 'visit projects' to view)",
+  const commands: Record<
+    string,
+    string | (() => string) | { name: string; href: string }[]
+  > = {
+    help: "Commands: whoami, about, skills, projects, socials, contact, date, clear, exit",
+    whoami: "Abhirup Sarkar — Cybersecurity Enthusiast | Developer | Digital Builder",
+    about:
+      "Exploring vulnerabilities, building digital experiences, and understanding the systems that power our connected world.",
+    skills:
+      "Cybersecurity (Burp Suite, TryHackMe, Wireshark, Kali), Python, TypeScript, React, Next.js, OpenCV, MediaPipe, Supabase, Docker.",
+    projects:
+      "47 indexed projects across Cybersecurity, AI & Computer Vision, Web Dev, and Startups. Scroll to 03 // DEPLOYED PROJECTS or type 'visit projects'.",
     socials: [
-      { name: "Instagram", href: "https://www.instagram.com/itz_abhirupsarkar" },
+      { name: "GitHub", href: "https://github.com/abhirup-glich" },
       { name: "LinkedIn", href: "https://www.linkedin.com/in/abhirup-sarkar-2b746939b" },
-      { name: "Facebook", href: "https://www.facebook.com/abhirup.sarkar.581187" },
-      { name: "WhatsApp", href: "https://wa.me/918017007352" }
+      { name: "WhatsApp", href: "https://wa.me/918017007352" },
+      { name: "Instagram", href: "https://www.instagram.com/itz_abhirupsarkar" },
     ],
-    studio: "Visit Buggy But Brilliant: https://buggybutbrilliant.netlify.app/",
-    contact: "Email: abhirupsarkar2jp@gmail.com | Phone: +91 8017007352",
-    history: () => "COMMAND LOG: " + history.join(", "),
+    contact: "Email: abhirupsarkar8017@gmail.com | WhatsApp: +91 8017007352",
+    date: () => new Date().toString(),
   };
 
   const handleCommand = async (e: React.FormEvent) => {
@@ -64,54 +70,57 @@ export default function TerminalPopup() {
     if (!input.trim() || isTyping) return;
 
     const fullCmd = input.toLowerCase().trim();
-    const parts = fullCmd.split(' ');
+    const parts = fullCmd.split(" ");
     const cmd = parts[0];
     const args = parts.slice(1);
 
-    setHistory(prev => [...prev, fullCmd]);
+    setHistory((prev) => [...prev, fullCmd]);
     setHistoryIndex(-1);
-    
-    setLogs(prev => [...prev, { type: 'input', content: input }]);
+
+    setLogs((prev) => [...prev, { type: "input", content: input }]);
     setInput("");
-    setIsGlitching(true);
+    setIsTyping(true);
 
-    await new Promise(resolve => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 180));
 
-    if (cmd === 'clear') {
+    if (cmd === "clear") {
       setLogs([]);
-    } else if (cmd === 'exit') {
+    } else if (cmd === "exit") {
       setIsOpen(false);
-    } else if (cmd === 'socials') {
+    } else if (cmd === "socials") {
       const socialsList = commands.socials as { name: string; href: string }[];
-      const linkLines: TerminalLine[] = socialsList.map((s) => ({
-        type: 'link' as const,
-        content: `> ${s.name}`,
-        href: s.href,
-      }));
-      setLogs(prev => [
-        ...prev, 
-        { type: 'output', content: 'My Social Connections:' },
-        ...linkLines
+      setLogs((prev) => [
+        ...prev,
+        { type: "output", content: "Verified Channels:" },
+        ...socialsList.map((s) => ({
+          type: "link" as const,
+          content: `> ${s.name}`,
+          href: s.href,
+        })),
       ]);
-    } else if (cmd === 'visit') {
-      if (args[0] === 'studio') {
-        window.open("https://buggybutbrilliant.netlify.app/", "_blank");
-        setLogs(prev => [...prev, { type: 'output', content: 'Opening Buggy But Brilliant...' }]);
-      } else if (args[0] === 'projects') {
-        window.location.hash = "projects";
-        setLogs(prev => [...prev, { type: 'output', content: 'Scrolling to Projects...' }]);
-      } else {
-        setLogs(prev => [...prev, { type: 'error', content: "Usage: visit [studio|projects]" }]);
-      }
+    } else if (cmd === "visit" && args[0] === "projects") {
+      window.location.hash = "projects";
+      setLogs((prev) => [...prev, { type: "output", content: "Navigating to Projects..." }]);
     } else if (commands[cmd]) {
       const cmdVal = commands[cmd];
-      const output = typeof cmdVal === 'function' ? cmdVal() : typeof cmdVal === 'string' ? cmdVal : '';
-      setLogs(prev => [...prev, { type: 'output', content: output }]);
+      const output =
+        typeof cmdVal === "function"
+          ? cmdVal()
+          : typeof cmdVal === "string"
+          ? cmdVal
+          : "";
+      setLogs((prev) => [...prev, { type: "output", content: output }]);
     } else {
-      setLogs(prev => [...prev, { type: 'error', content: `Command not found: ${cmd}. Type 'help' for available commands.` }]);
+      setLogs((prev) => [
+        ...prev,
+        {
+          type: "error",
+          content: `Command not found: ${cmd}. Type 'help' for available commands.`,
+        },
+      ]);
     }
-    
-    setIsGlitching(false);
+
+    setIsTyping(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -137,105 +146,94 @@ export default function TerminalPopup() {
 
   return (
     <>
-      {/* 🚀 FLOATING TRIGGER BUTTON */}
       {!isOpen && (
         <motion.button
-          initial={{ opacity: 0, scale: 0.5 }}
+          initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
-          whileHover={{ scale: 1.1, rotate: 5 }}
-          whileTap={{ scale: 0.9 }}
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[150] w-12 h-12 md:w-14 md:h-14 rounded-full glass border-orange-500/30 flex items-center justify-center text-orange-500 shadow-2xl shadow-orange-500/20 interactive group touch-manipulation"
-          title="Open Terminal (Ctrl+`)"
+          className="fixed bottom-6 right-6 z-[140] w-12 h-12 md:w-14 md:h-14 rounded-2xl cyber-glass-strong border border-[#00FF88]/40 flex items-center justify-center text-[#00FF88] shadow-[0_0_25px_rgba(0,255,136,0.18)] interactive touch-manipulation"
+          title="Open Quick Terminal (Ctrl+`)"
+          aria-label="Open Quick Terminal"
         >
-          <Terminal size={20} className="md:size-[24px] group-hover:scale-110 transition-transform" />
-          <div className="absolute inset-0 rounded-full bg-orange-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
+          <Terminal size={20} />
         </motion.button>
       )}
 
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ 
-              opacity: 1, 
-              scale: 1, 
+            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            animate={{
+              opacity: 1,
+              scale: 1,
               y: 0,
-              height: 'min(500px, 80vh)',
-              width: 'min(600px, 90vw)'
+              height: "min(460px, 78vh)",
+              width: "min(560px, 92vw)",
             }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="fixed bottom-6 right-6 md:bottom-8 md:right-8 z-[200] glass-dark bg-black/95 rounded-2xl md:rounded-3xl border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col animate-gpu"
+            exit={{ opacity: 0, scale: 0.92, y: 16 }}
+            className="fixed bottom-6 right-6 z-[200] cyber-glass-strong bg-[#050807]/95 rounded-2xl border border-[#00FF88]/30 shadow-[0_0_50px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col"
           >
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-white/5 bg-white/5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 text-white/40">
-                  <Terminal size={14} />
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em]">PORTFOLIO—root@abhirup</span>
-                </div>
+            <div className="px-5 py-3.5 border-b border-[#00FF88]/15 bg-[#0A100E] flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#00FF88] font-mono text-[11px] uppercase tracking-[0.18em]">
+                <Terminal size={14} />
+                <span>QUICK_SHELL // ABHIRUP</span>
               </div>
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={(e) => { e.stopPropagation(); setIsOpen(false); }}
-                  className="p-1 hover:bg-red-500/20 rounded-md transition-colors group"
-                >
-                  <X size={18} className="text-white/40 group-hover:text-red-500" />
-                </button>
-              </div>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsOpen(false);
+                }}
+                aria-label="Close Quick Terminal"
+                className="p-1 hover:bg-[#FF4655]/20 rounded-md transition-colors text-[#82918A] hover:text-[#FF4655]"
+              >
+                <X size={17} />
+              </button>
             </div>
 
-            <div 
+            <div
               ref={scrollRef}
-              className="flex-1 p-6 overflow-y-auto space-y-4 font-mono text-sm no-scrollbar selection:bg-orange-500/30 lg:cursor-none"
+              className="flex-1 p-5 overflow-y-auto space-y-2.5 font-mono text-xs no-scrollbar"
             >
               {logs.map((log, i) => (
-                <motion.div 
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  key={i} 
-                  className="flex flex-col gap-1"
-                >
-                  {log.type === 'input' && (
-                    <div className="flex items-center gap-3 text-orange-500 font-bold">
-                      <span className="text-[10px] bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20">ROOT</span>
+                <div key={i} className="flex flex-col gap-1">
+                  {log.type === "input" && (
+                    <div className="flex items-center gap-2 text-[#00FF88]">
                       <span>❯</span>
-                      <span className="text-white">{log.content}</span>
+                      <span className="text-[#E6F4EC]">{log.content}</span>
                     </div>
                   )}
-                  {log.type === 'output' && (
-                    <div className="pl-4 border-l-2 border-orange-500/20 py-1 text-xs leading-relaxed text-gray-300">
+                  {log.type === "output" && (
+                    <div className="pl-4 border-l border-[#00FF88]/25 text-[#A4FFCB]/85 leading-relaxed">
                       {log.content}
                     </div>
                   )}
-                  {log.type === 'link' && (
-                    <a 
-                      href={log.href} 
-                      target="_blank" 
+                  {log.type === "link" && (
+                    <a
+                      href={log.href}
+                      target="_blank"
                       rel="noopener noreferrer"
-                      className="pl-4 border-l-2 border-orange-500/50 py-1 text-xs text-orange-500 hover:text-orange-400 underline transition-colors cursor-none"
+                      className="pl-4 border-l border-[#00FF88]/40 text-[#00FF88] hover:underline"
                     >
                       {log.content}
                     </a>
                   )}
-                  {log.type === 'error' && (
-                    <div className="pl-4 border-l-2 border-red-500/20 py-1 text-xs text-red-400/80">
+                  {log.type === "error" && (
+                    <div className="pl-4 border-l border-[#FF4655]/40 text-[#FF4655]">
                       {log.content}
                     </div>
                   )}
-                </motion.div>
-              ))}
-              {isTyping && (
-                <div className="flex items-center gap-2 text-orange-500 animate-pulse">
-                  <span className="w-2 h-2 rounded-full bg-orange-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Processing...</span>
                 </div>
-              )}
+              ))}
             </div>
 
-            <form onSubmit={handleCommand} className="p-6 bg-white/[0.02] border-t border-white/5 cursor-none">
-              <div className="flex items-center gap-3">
-                <span className="text-orange-500 font-bold">❯</span>
+            <form
+              onSubmit={handleCommand}
+              className="p-4 bg-[#0A100E] border-t border-[#00FF88]/15"
+            >
+              <div className="flex items-center gap-2.5 font-mono text-xs">
+                <span className="text-[#00FF88] font-bold">❯</span>
                 <input
                   ref={inputRef}
                   type="text"
@@ -243,10 +241,10 @@ export default function TerminalPopup() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Type 'help'..."
-                  className="bg-transparent border-none outline-none text-white w-full placeholder:text-white/10 cursor-none"
+                  className="bg-transparent border-none outline-none text-[#E6F4EC] w-full placeholder:text-[#82918A]/50"
                   autoFocus
                 />
-                <div className="w-2 h-5 bg-orange-500/80 animate-pulse shadow-[0_0_10px_rgba(249,115,22,0.5)]" />
+                <div className="w-2 h-4 bg-[#00FF88] animate-pulse" />
               </div>
             </form>
           </motion.div>

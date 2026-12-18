@@ -1,132 +1,399 @@
-import { motion, useScroll, useTransform } from "framer-motion";
-import profileImg from "../assets/aboutme.png";
-import { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import {
+  Cpu,
+  Fingerprint,
+  Globe,
+  MapPin,
+  ShieldCheck,
+  Terminal,
+} from "lucide-react";
+import { useReducedMotion } from "../lib/useReducedMotion";
+import { cn } from "../lib/utils";
 
-export default function AboutMe() {
-  const containerRef = useRef(null);
-  const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"]
-  });
+type DossierTab = "profile" | "focus" | "telemetry";
 
-  const y = useTransform(scrollYProgress, [0, 1], isMobile ? [30, -30] : [100, -100]);
+const dossierData: Record<
+  DossierTab,
+  { label: string; rows: { key: string; val: string }[] }
+> = {
+  profile: {
+    label: "PROFILE",
+    rows: [
+      { key: "SUBJECT", val: "Abhirup Sarkar" },
+      { key: "LOCATION", val: "Kolkata, West Bengal, India" },
+      { key: "CLASSIFICATION", val: "Cybersecurity Enthusiast & Developer" },
+      { key: "STATUS", val: "Active Builder" },
+    ],
+  },
+  focus: {
+    label: "FOCUS",
+    rows: [
+      { key: "SECURITY", val: "Ethical Hacking & Web App Security" },
+      { key: "LABS", val: "Burp Suite, TryHackMe, Wireshark" },
+      { key: "SYSTEMS", val: "Python, Computer Vision & Local AI" },
+      { key: "FRONTEND", val: "React.js, Next.js & UI/UX Engineering" },
+    ],
+  },
+  telemetry: {
+    label: "ARCHIVE",
+    rows: [
+      { key: "PROJECTS", val: "47 Indexed Builds & Experiments" },
+      { key: "VENTURES", val: "Virtual Valley & TipFlow" },
+      { key: "FLAGSHIP", val: "TipFlow (100% Offline Gesture Control)" },
+      { key: "NETWORKING", val: "TR-069 / GenieACS & Packet Analysis" },
+    ],
+  },
+};
 
-  const titleWords = "About Me".split(" ");
+const terminalEntries = [
+  { cmd: "whoami", out: "Abhirup Sarkar" },
+  { cmd: "role", out: "Cybersecurity Enthusiast & Developer" },
+  {
+    cmd: "interests",
+    out: "Ethical Hacking | Web Security | Development | Technology",
+  },
+  {
+    cmd: "mission",
+    out: "Understanding systems deeply and engineering secure, intuitive digital experiences.",
+  },
+];
+
+function InteractiveIdentityTerminal() {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, margin: "-60px" });
+  const shouldReduceMotion = useReducedMotion();
+  const [step, setStep] = useState(
+    shouldReduceMotion ? terminalEntries.length * 2 : 0
+  );
+  const [activeCmd, setActiveCmd] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setStep(terminalEntries.length * 2);
+      return;
+    }
+    if (!isInView) return;
+
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    for (let i = 1; i <= terminalEntries.length * 2; i++) {
+      timers.push(setTimeout(() => setStep(i), i * 280));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [isInView, shouldReduceMotion]);
 
   return (
-    <section 
-      id="about" 
-      ref={containerRef}
-      className="section-glow py-16 md:py-32 px-4 md:px-20 relative overflow-hidden bg-black"
+    <div
+      ref={ref}
+      className="rounded-2xl cyber-glass-strong p-5 border border-[#00FF88]/25 font-mono text-xs sm:text-sm shadow-[0_0_30px_rgba(0,255,136,0.08)]"
     >
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-10 md:gap-20">
-        {/* Left Side: Image Container */}
-        <motion.div
-          style={{ y }}
-          className="relative w-full md:w-1/2 aspect-square max-w-full md:max-w-[450px] group px-4 md:px-0"
-        >
-          {/* Animated Decorative Glow */}
-          <motion.div 
-            animate={{ 
-              scale: [1, 1.1, 1],
-              opacity: [0.3, 0.5, 0.3]
-            }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -inset-8 bg-gradient-to-br from-orange-600/20 via-purple-600/20 to-blue-600/20 blur-3xl rounded-[60px] -z-10" 
-          />
-          
-          <div className="w-full h-full rounded-[3rem] overflow-hidden border border-white/10 shadow-2xl relative transition-all duration-300 group-hover:border-orange-500/30 motion-safe:group-hover:scale-[1.02]">
-            <img 
-              src={profileImg} 
-              alt="Abhirup Sarkar" 
-              width={450}
-              height={450}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-110"
-            />
-            {/* Animated Overlay with Descriptive Text */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-8 pb-[52px]">
-              <p className="text-white font-black text-sm uppercase tracking-[0.3em] mb-2 translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
-                Abhirup Sarkar
-              </p>
-            </div>
-            <div className="absolute inset-0 bg-orange-600/5 mix-blend-overlay pointer-events-none transition-colors duration-300 group-hover:bg-orange-600/10" />
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#00FF88]/15">
+        <div className="flex items-center gap-2 text-[#00FF88]">
+          <Terminal size={14} />
+          <span className="text-[10px] uppercase tracking-[0.2em]">
+            identity_probe.sh
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {terminalEntries.map((entry) => (
+            <button
+              key={entry.cmd}
+              type="button"
+              onClick={() =>
+                setActiveCmd((prev) => (prev === entry.cmd ? null : entry.cmd))
+              }
+              className={cn(
+                "px-2 py-0.5 rounded text-[10px] uppercase tracking-wider border transition-colors",
+                activeCmd === entry.cmd
+                  ? "bg-[#00FF88] text-[#050807] border-[#00FF88] font-bold"
+                  : "bg-[#050807]/70 text-[#82918A] border-[#00FF88]/20 hover:text-[#A4FFCB]"
+              )}
+            >
+              ${entry.cmd}
+            </button>
+          ))}
+        </div>
+      </div>
 
-          {/* Floating badge */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.8 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            className="absolute -bottom-6 -right-2 md:-right-6 glass px-4 md:px-6 py-3 md:py-4 rounded-xl md:rounded-2xl border-white/10 shadow-xl z-20 max-w-[200px] md:max-w-none"
-          >
-            <p className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em] text-orange-500">Living in Kolkata, West Bengal, India</p>
-            <p className="text-white font-bold text-xs md:text-base">Software Developer & Cybersecurity Analyst</p>
-          </motion.div>
+      <div className="space-y-2.5">
+        {terminalEntries
+          .filter((e) => !activeCmd || e.cmd === activeCmd)
+          .map((entry, idx) => {
+            const cmdVisible = activeCmd ? true : step >= idx * 2 + 1;
+            const outVisible = activeCmd ? true : step >= idx * 2 + 2;
+            if (!cmdVisible) return null;
+
+            return (
+              <div key={entry.cmd} className="space-y-1">
+                <div className="flex items-center gap-2 text-[#00FF88]">
+                  <span>$</span>
+                  <span className="text-[#E6F4EC]">{entry.cmd}</span>
+                </div>
+                {outVisible && (
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.22 }}
+                    className="pl-4 text-[#A4FFCB] border-l border-[#00FF88]/30"
+                  >
+                    {entry.out}
+                  </motion.div>
+                )}
+              </div>
+            );
+          })}
+        <div className="flex items-center gap-2 pt-1 text-[#00FF88]">
+          <span>$</span>
+          <span className="w-2 h-4 bg-[#00FF88] animate-pulse" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AboutMe() {
+  const shouldReduceMotion = useReducedMotion();
+  const [activeTab, setActiveTab] = useState<DossierTab>("profile");
+  const isTouch =
+    typeof window !== "undefined" &&
+    ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const springX = useSpring(mouseX, { damping: 30, stiffness: 260 });
+  const springY = useSpring(mouseY, { damping: 30, stiffness: 260 });
+  const rotateX = useTransform(springY, [-0.5, 0.5], ["8deg", "-8deg"]);
+  const rotateY = useTransform(springX, [-0.5, 0.5], ["-8deg", "8deg"]);
+
+  const handleCardMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || isTouch) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const handleCardLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
+  };
+
+  return (
+    <section
+      id="about"
+      className="py-20 md:py-28 px-4 sm:px-8 lg:px-16 relative overflow-hidden bg-[#0A100E]/75 border-y border-[#00FF88]/10"
+    >
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="mb-12 md:mb-16"
+        >
+          <span className="font-mono text-xs uppercase tracking-[0.25em] text-[#00FF88] block mb-2">
+            DIGITAL IDENTITY // INTERACTIVE DOSSIER
+          </span>
+          <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#E6F4EC]">
+            01 // WHO AM I?
+          </h2>
         </motion.div>
 
-        {/* Right Side: Text Content */}
-        <div className="w-full md:w-1/2 text-left">
-          <div className="overflow-hidden mb-8">
-            <h2 className="text-5xl md:text-8xl font-black tracking-tighter uppercase italic bg-clip-text text-transparent bg-gradient-to-b from-white to-white/40 flex flex-wrap gap-x-4">
-              {titleWords.map((word, i) => (
-                <motion.span
-                  key={i}
-                  initial={{ y: "100%" }}
-                  whileInView={{ y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.8, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                  className="inline-block"
-                >
-                  {word}
-                </motion.span>
-              ))}
-            </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+          {/* Left: 3D Holographic Digital Dossier (No Photo) */}
+          <div className="lg:col-span-5 [perspective:1200px] flex">
+            <motion.div
+              data-cursor="card"
+              onMouseMove={handleCardMove}
+              onMouseLeave={handleCardLeave}
+              style={{
+                rotateX: shouldReduceMotion || isTouch ? 0 : rotateX,
+                rotateY: shouldReduceMotion || isTouch ? 0 : rotateY,
+                transformStyle: "preserve-3d",
+              }}
+              className="group relative w-full rounded-3xl cyber-glass p-6 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.65)] hover:border-[#00FF88]/45 transition-colors flex flex-col justify-between overflow-hidden"
+            >
+              {/* Scanline sweep */}
+              <div
+                className="cyber-scan-line pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-[#00FF88]/18 to-transparent opacity-0"
+                aria-hidden="true"
+              />
+
+              {/* Top Header */}
+              <div className="flex items-center justify-between pb-4 border-b border-[#00FF88]/15 font-mono text-[10px] uppercase tracking-[0.2em]">
+                <span className="inline-flex items-center gap-1.5 text-[#00FF88]">
+                  <Fingerprint size={14} />
+                  ID // ABHIRUP-01
+                </span>
+                <span className="px-2 py-0.5 rounded bg-[#00FF88]/10 border border-[#00FF88]/30 text-[#A4FFCB]">
+                  CLEARANCE: PUBLIC
+                </span>
+              </div>
+
+              {/* Holographic Biometric / Identity Radar */}
+              <div className="relative my-6 flex items-center justify-center py-6">
+                <div className="relative w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center">
+                  {/* Outer rotating ring */}
+                  <motion.div
+                    animate={shouldReduceMotion ? {} : { rotate: 360 }}
+                    transition={{ duration: 22, repeat: Infinity, ease: "linear" }}
+                    className="absolute inset-0 rounded-full border border-dashed border-[#00FF88]/40"
+                  />
+                  {/* Middle counter-rotating ring */}
+                  <motion.div
+                    animate={shouldReduceMotion ? {} : { rotate: -360 }}
+                    transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+                    className="absolute inset-4 rounded-full border border-[#00FF88]/25"
+                  />
+                  {/* Inner pulse ring */}
+                  <div className="absolute inset-8 rounded-full bg-[#00FF88]/[0.06] border border-[#00FF88]/35 flex items-center justify-center shadow-[0_0_35px_rgba(0,255,136,0.18)]">
+                    <Fingerprint
+                      size={54}
+                      className="text-[#00FF88] drop-shadow-[0_0_14px_rgba(0,255,136,0.5)]"
+                    />
+                  </div>
+
+                  {/* Orbiting coordinate tags */}
+                  <span className="absolute -top-2 px-2 py-0.5 rounded bg-[#050807] border border-[#00FF88]/25 font-mono text-[9px] text-[#00FF88]">
+                    22.57° N
+                  </span>
+                  <span className="absolute -bottom-2 px-2 py-0.5 rounded bg-[#050807] border border-[#00FF88]/25 font-mono text-[9px] text-[#00FF88]">
+                    88.36° E
+                  </span>
+                </div>
+              </div>
+
+              {/* Interactive Dossier Mode Switcher */}
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-2">
+                  {(Object.keys(dossierData) as DossierTab[]).map((tab) => {
+                    const isActive = activeTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setActiveTab(tab)}
+                        className={cn(
+                          "py-2 rounded-lg font-mono text-[10px] uppercase tracking-[0.16em] border transition-all",
+                          isActive
+                            ? "bg-[#00FF88] text-[#050807] border-[#00FF88] font-bold"
+                            : "bg-[#050807]/70 text-[#82918A] border-[#00FF88]/20 hover:text-[#A4FFCB]"
+                        )}
+                      >
+                        {dossierData[tab].label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Live Dossier Readout */}
+                <div className="rounded-2xl bg-[#050807]/80 border border-[#00FF88]/18 p-4 min-h-[146px]">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeTab}
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-2.5 font-mono text-[11px]"
+                    >
+                      {dossierData[activeTab].rows.map((row) => (
+                        <div
+                          key={row.key}
+                          className="flex items-start justify-between gap-3 border-b border-[#00FF88]/10 pb-1.5 last:border-b-0 last:pb-0"
+                        >
+                          <span className="text-[#82918A] shrink-0">
+                            {row.key}
+                          </span>
+                          <span className="text-[#A4FFCB] text-right">
+                            {row.val}
+                          </span>
+                        </div>
+                      ))}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              {/* Footer Metadata */}
+              <div className="mt-4 pt-3 border-t border-[#00FF88]/15 flex items-center justify-between font-mono text-[10px] text-[#82918A]">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin size={12} className="text-[#00FF88]" />
+                  Kolkata, IN
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[#00FF88]">
+                  <ShieldCheck size={12} />
+                  VERIFIED IDENTITY
+                </span>
+              </div>
+            </motion.div>
           </div>
 
-          <div className="space-y-8 text-gray-400 text-lg md:text-xl leading-relaxed font-medium">
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.3 }}
-            >
-              Hi, I'm <span className="text-white font-bold">Abhirup Sarkar</span>, a dedicated cybersecurity enthusiast and digital creator. My journey began with a curiosity for how things work under the hood, which led me to the world of <span className="text-orange-500/80">ethical hacking</span> and secure systems.
-            </motion.p>
-            
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-            >
-              Beyond security, I've spent years mastering <span className="text-purple-500/80">software engineering</span>, AI automation, and UI/UX architecture. I believe every digital solution should be both <span className="text-white">secure</span> and <span className="text-white">intelligently engineered</span>.
-            </motion.p>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.5 }}
-            >
-              My goal is to build innovative solutions that solve real-world problems while maintaining the highest standards of <span className="text-blue-500/80">performance</span>. Precision and creativity are the core of every project I undertake.
-            </motion.p>
-          </div>
-          
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="mt-12 p-[1px] rounded-2xl bg-gradient-to-r from-orange-500/50 to-purple-600/50 group"
-          >
-            <div className="px-8 py-6 rounded-2xl bg-black/90 glass backdrop-blur-xl flex flex-col gap-2">
-              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-orange-500/80">Current Status</span>
-              <p className="text-white font-bold text-lg leading-tight">
-                Engineering intelligent software solutions & securing digital frontiers.
+          {/* Right: Narrative + Interactive Terminal */}
+          <div className="lg:col-span-7 flex flex-col justify-between gap-6">
+            <div className="rounded-3xl cyber-glass p-6 sm:p-8 space-y-5 text-[#82918A] text-base sm:text-lg leading-relaxed">
+              <p>
+                Hi, I&apos;m{" "}
+                <span className="text-[#E6F4EC] font-semibold">
+                  Abhirup Sarkar
+                </span>
+                , a cybersecurity enthusiast and digital builder based in Kolkata,
+                India. My journey began with a curiosity for how systems work under
+                the hood, which led me into{" "}
+                <span className="text-[#00FF88]">ethical hacking</span>, network
+                analysis, and web application security.
               </p>
+
+              <p>
+                Alongside security research with tools like Burp Suite, Wireshark,
+                and TryHackMe labs, I build{" "}
+                <span className="text-[#A4FFCB]">full-stack web platforms</span>,
+                computer-vision desktop applications, and AI-assisted workflows. I
+                believe every digital product should be both{" "}
+                <span className="text-[#E6F4EC]">secure by design</span> and{" "}
+                <span className="text-[#E6F4EC]">thoughtfully engineered</span>.
+              </p>
+
+              {/* Pillar highlights */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                <div className="rounded-xl bg-[#050807]/75 border border-[#00FF88]/20 p-3.5">
+                  <ShieldCheck size={18} className="text-[#00FF88] mb-1.5" />
+                  <p className="font-mono text-xs font-semibold text-[#E6F4EC]">
+                    Security First
+                  </p>
+                  <p className="text-xs text-[#82918A] mt-0.5">
+                    Web security, Burp Suite &amp; network diagnostics
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#050807]/75 border border-[#00FF88]/20 p-3.5">
+                  <Cpu size={18} className="text-[#00FF88] mb-1.5" />
+                  <p className="font-mono text-xs font-semibold text-[#E6F4EC]">
+                    Systems &amp; AI
+                  </p>
+                  <p className="text-xs text-[#82918A] mt-0.5">
+                    Offline computer vision &amp; desktop automation
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#050807]/75 border border-[#00FF88]/20 p-3.5">
+                  <Globe size={18} className="text-[#00FF88] mb-1.5" />
+                  <p className="font-mono text-xs font-semibold text-[#E6F4EC]">
+                    Web Craft
+                  </p>
+                  <p className="text-xs text-[#82918A] mt-0.5">
+                    Interactive React, Next.js &amp; UI/UX systems
+                  </p>
+                </div>
+              </div>
             </div>
-          </motion.div>
+
+            <InteractiveIdentityTerminal />
+          </div>
         </div>
       </div>
     </section>

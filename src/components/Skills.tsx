@@ -1,49 +1,107 @@
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { Code2, Layout, Cpu, ShieldCheck, Database, Palette } from "lucide-react";
 import React, { useState } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import {
+  Code2,
+  Cpu,
+  Database,
+  Layout,
+  Palette,
+  ShieldCheck,
+} from "lucide-react";
+import { useReducedMotion } from "../lib/useReducedMotion";
 
 const technicalSkillGroups = [
   {
-    title: "Languages & Systems",
+    code: "SEC-01",
+    title: "Cybersecurity",
+    icon: ShieldCheck,
+    desc: "Hands-on web application security auditing, lab practice, protocol exploration, and network traffic analysis.",
+    skills: [
+      "Ethical Hacking",
+      "Web Application Security",
+      "Burp Suite",
+      "TryHackMe",
+      "Vulnerability Assessment",
+      "Basic Penetration Testing",
+      "Wireshark",
+      "Kali Linux",
+      "Nmap",
+      "TR-069 / GenieACS",
+    ],
+  },
+  {
+    code: "PRG-02",
+    title: "Programming",
     icon: Code2,
-    desc: "Low-level system programming, automation scripting, and strongly-typed application development.",
-    skills: ["Python", "C/C++", "TypeScript", "JavaScript", "Kotlin", "Dart", "Bash", "SQL"],
-    color: "from-blue-500 to-indigo-600",
+    desc: "System scripting, strongly-typed application logic, and cross-platform software development.",
+    skills: [
+      "Python",
+      "Java",
+      "HTML",
+      "JavaScript",
+      "TypeScript",
+      "C/C++",
+      "SQL",
+      "Bash",
+    ],
   },
   {
-    title: "Frontend & UI Engineering",
+    code: "WEB-03",
+    title: "Web Development",
     icon: Layout,
-    desc: "High-performance reactive interfaces, motion physics, and accessible responsive design systems.",
-    skills: ["React", "Next.js", "Tailwind CSS", "Framer Motion", "Vite", "PySide6", "HTML5 / CSS3"],
-    color: "from-amber-500 to-orange-600",
+    desc: "High-performance reactive interfaces, motion physics, and responsive frontend engineering.",
+    skills: [
+      "React.js",
+      "Next.js",
+      "Frontend Development",
+      "Website Development",
+      "Tailwind CSS",
+      "Framer Motion",
+      "Vite",
+    ],
   },
   {
+    code: "AIC-04",
     title: "AI & Computer Vision",
     icon: Cpu,
-    desc: "Real-time edge landmark tracking, deep facial embeddings, and offline speech recognition.",
-    skills: ["MediaPipe", "OpenCV", "FaceNet", "Vosk Offline", "Local AI Models", "PyInstaller"],
-    color: "from-violet-500 to-purple-700",
+    desc: "Real-time edge landmark tracking, facial embeddings, and offline voice recognition pipelines.",
+    skills: [
+      "MediaPipe",
+      "OpenCV",
+      "FaceNet",
+      "Vosk Offline",
+      "Local AI Models",
+      "AI Prompting",
+    ],
   },
   {
-    title: "Cybersecurity & Networking",
-    icon: ShieldCheck,
-    desc: "Hands-on web application security auditing, protocol exploration, and network traffic analysis.",
-    skills: ["Burp Suite", "Wireshark", "Kali Linux", "Metasploit", "Nmap", "TR-069 / GenieACS"],
-    color: "from-red-500 to-rose-700",
-  },
-  {
-    title: "Backend & Cloud Architecture",
+    code: "SYS-05",
+    title: "Backend & Cloud",
     icon: Database,
-    desc: "Scalable API pipelines, relational data persistence, containerized services, and edge delivery.",
-    skills: ["PostgreSQL", "Supabase", "FastAPI", "Node.js", "Docker", "MongoDB", "Vercel"],
-    color: "from-emerald-500 to-teal-600",
+    desc: "Relational data persistence, containerized lab environments, APIs, and edge deployment.",
+    skills: [
+      "PostgreSQL",
+      "Supabase",
+      "FastAPI",
+      "Node.js",
+      "Docker",
+      "MongoDB",
+      "Vercel",
+    ],
   },
   {
-    title: "UI/UX & Product Design",
+    code: "UXD-06",
+    title: "Creative & Other Skills",
     icon: Palette,
-    desc: "User experience architecture, interactive prototyping, design systems, and digital publishing.",
-    skills: ["Figma", "Design Systems", "Wireframing", "UI Prototyping", "Vector Design", "InDesign"],
-    color: "from-pink-500 to-rose-600",
+    desc: "Interface prototyping, design systems, visual media editing, and digital presence strategy.",
+    skills: [
+      "Figma",
+      "UI/UX Design",
+      "Design Systems",
+      "Video Editing",
+      "Digital Marketing",
+      "Wireframing",
+    ],
   },
 ];
 
@@ -55,34 +113,32 @@ function SkillGroupCard({
   index: number;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   const isTouchDevice =
     typeof window !== "undefined" &&
     ("ontouchstart" in window || navigator.maxTouchPoints > 0);
 
-  // Magnetic & 3D Tilt Effect
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const mouseXSpring = useSpring(x, { damping: 50, stiffness: 400 });
-  const mouseYSpring = useSpring(y, { damping: 50, stiffness: 400 });
+  const mouseXSpring = useSpring(x, { damping: 35, stiffness: 320 });
+  const mouseYSpring = useSpring(y, { damping: 35, stiffness: 320 });
 
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["12deg", "-12deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-12deg", "12deg"]);
-  const colorShift = useTransform(
-    mouseXSpring,
-    [-0.5, 0.5],
-    ["rgba(249, 115, 22, 0.15)", "rgba(168, 85, 247, 0.15)"]
+  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["10deg", "-10deg"]);
+  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-10deg", "10deg"]);
+
+  const spotlight = useTransform(
+    [mouseXSpring, mouseYSpring],
+    ([currX, currY]) =>
+      `radial-gradient(280px circle at ${((currX as number) + 0.5) * 100}% ${
+        ((currY as number) + 0.5) * 100
+      }%, rgba(0, 255, 136, 0.14), transparent 70%)`
   );
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (shouldReduceMotion || isTouchDevice) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
+    x.set((e.clientX - rect.left) / rect.width - 0.5);
+    y.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
   const handleMouseLeave = () => {
@@ -93,110 +149,103 @@ function SkillGroupCard({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ delay: index * 0.08, duration: 0.5 }}
+      transition={{ delay: index * 0.06, duration: 0.45 }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onMouseEnter={() => setIsHovered(true)}
+      data-cursor="card"
       style={{
-        rotateX: isTouchDevice ? undefined : rotateX,
-        rotateY: isTouchDevice ? undefined : rotateY,
+        rotateX: shouldReduceMotion || isTouchDevice ? 0 : rotateX,
+        rotateY: shouldReduceMotion || isTouchDevice ? 0 : rotateY,
         transformStyle: isTouchDevice ? undefined : "preserve-3d",
-        perspective: isTouchDevice ? undefined : 1000,
       }}
-      className="relative group h-full animate-gpu"
+      className="group relative h-full"
     >
       <motion.div
-        className="glass-dark rounded-[2.5rem] p-6 md:p-8 border border-white/5 h-full flex flex-col justify-between overflow-hidden transition-all duration-500 group-hover:border-white/20 group-hover:shadow-[0_15px_40px_rgba(0,0,0,0.6)]"
+        className="relative h-full rounded-3xl cyber-glass p-6 md:p-7 flex flex-col justify-between overflow-hidden transition-colors duration-300 group-hover:border-[#00FF88]/50 group-hover:shadow-[0_18px_45px_rgba(0,255,136,0.1)]"
         style={{
-          background: useTransform(
-            [mouseXSpring, mouseYSpring],
-            ([currX, currY]) =>
-              `radial-gradient(circle at ${(currX as number + 0.5) * 100}% ${(currY as number + 0.5) * 100}%, ${colorShift.get()}, transparent)`
-          ),
-          transform: isHovered ? "translateZ(15px)" : "translateZ(0px)",
+          backgroundImage: isHovered && !shouldReduceMotion ? spotlight : undefined,
         }}
       >
-        {/* Animated Glow Edge */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-white/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+        {/* Scanning light sweep */}
+        <div
+          className="cyber-scan-line pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-[#00FF88]/15 to-transparent opacity-0"
+          aria-hidden="true"
+        />
 
-        <div style={{ transform: "translateZ(40px)", transformStyle: "preserve-3d" }}>
-          {/* Header with Icon */}
-          <div className="flex items-center justify-between mb-6">
-            <motion.div
-              whileHover={{ rotate: [0, -8, 8, 0] }}
-              className="w-12 h-12 md:w-14 md:h-14 rounded-2xl glass flex items-center justify-center bg-white/5 border-white/10 shadow-inner text-white group-hover:text-orange-400 transition-colors"
-            >
-              <group.icon size={26} />
-            </motion.div>
-            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 border border-white/10 px-3 py-1 rounded-full">
-              {group.skills.length} Tools
+        <div
+          style={{
+            transform: isTouchDevice ? undefined : "translateZ(24px)",
+            transformStyle: isTouchDevice ? undefined : "preserve-3d",
+          }}
+          className="relative z-10"
+        >
+          <div className="flex items-center justify-between mb-5">
+            <div className="w-12 h-12 rounded-2xl bg-[#00FF88]/10 border border-[#00FF88]/25 flex items-center justify-center text-[#00FF88] group-hover:scale-110 group-hover:bg-[#00FF88]/15 transition-all">
+              <group.icon size={24} />
+            </div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00FF88]/80 border border-[#00FF88]/25 bg-[#00FF88]/5 px-2.5 py-1 rounded-md">
+              {group.code}
             </span>
           </div>
 
-          {/* Group Title */}
-          <h3 className="text-xl md:text-2xl font-black mb-3 tracking-tighter uppercase leading-tight bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
+          <h3 className="font-display text-xl md:text-2xl font-bold text-[#E6F4EC] group-hover:text-[#00FF88] transition-colors mb-2.5">
             {group.title}
           </h3>
 
-          {/* Description */}
-          <p className="text-xs md:text-sm text-gray-400 font-medium mb-6 leading-relaxed group-hover:text-gray-300 transition-colors">
+          <p className="text-xs md:text-sm text-[#82918A] group-hover:text-[#A4FFCB]/85 leading-relaxed mb-5 transition-colors">
             {group.desc}
           </p>
 
-          {/* Technologies Badges */}
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="flex flex-wrap gap-2">
             {group.skills.map((skill) => (
-              <motion.div
+              <span
                 key={skill}
-                whileHover={{
-                  scale: 1.05,
-                  backgroundColor: "rgba(255, 255, 255, 0.12)",
-                  borderColor: "rgba(255, 255, 255, 0.25)",
-                }}
-                className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md transition-all cursor-default"
+                className="px-2.5 py-1 rounded-lg bg-[#050807]/70 border border-[#00FF88]/18 font-mono text-[11px] text-[#A4FFCB]/90 group-hover:border-[#00FF88]/35 transition-colors"
               >
-                <span className="text-[10px] md:text-[11px] font-bold text-gray-300 tracking-wider group-hover:text-white transition-colors">
-                  {skill}
-                </span>
-              </motion.div>
+                {skill}
+              </span>
             ))}
           </div>
         </div>
-
-        {/* Subtle Ambient Hover Glow */}
-        <div className="absolute -inset-10 bg-gradient-to-r from-orange-500/10 via-purple-600/10 to-transparent opacity-0 group-hover:opacity-100 blur-[80px] transition-opacity pointer-events-none -z-10" />
       </motion.div>
     </motion.div>
   );
 }
 
 export default function Skills() {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <section
       id="skills"
-      className="section-glow py-16 md:py-24 px-4 md:px-20 relative overflow-hidden bg-black flex flex-col justify-center scroll-mt-24"
+      className="py-20 md:py-28 px-4 sm:px-8 lg:px-16 relative overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto w-full">
-        <div className="flex flex-col md:flex-row items-end justify-between mb-12 md:mb-16 gap-6">
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="text-left"
-          >
-            <h2 className="text-5xl md:text-7xl font-black mb-4 tracking-tighter uppercase italic bg-clip-text text-transparent bg-gradient-to-b from-white to-white/40">
-              SKILL SET
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-4"
+        >
+          <div>
+            <span className="font-mono text-xs uppercase tracking-[0.25em] text-[#00FF88] block mb-2">
+              CAPABILITY MATRIX // STACK
+            </span>
+            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#E6F4EC]">
+              02 // TECHNICAL ARSENAL
             </h2>
-            <p className="text-gray-500 text-xs font-black tracking-[0.4em] uppercase">
-              Core expertise & technology stack
-            </p>
-          </motion.div>
-        </div>
+          </div>
+          <p className="font-mono text-xs text-[#82918A] uppercase tracking-[0.18em]">
+            VERIFIED TOOLS &amp; DOMAINS
+          </p>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 [perspective:2000px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-7 [perspective:1600px]">
           {technicalSkillGroups.map((group, index) => (
             <SkillGroupCard key={group.title} group={group} index={index} />
           ))}

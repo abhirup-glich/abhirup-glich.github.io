@@ -1,13 +1,9 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { cn } from "../lib/utils";
 import { useLoading } from "../lib/LoadingContext";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
-import { useRef } from "react";
+import { useReducedMotion } from "../lib/useReducedMotion";
 
-/**
- * Types for Loader variants and configuration
- */
 export type LoaderVariant = "spinner" | "skeleton" | "progress" | "full-page";
 
 export interface LoaderProps {
@@ -22,28 +18,31 @@ export interface LoaderProps {
   fullscreen?: boolean;
 }
 
-/**
- * Spinner Component - Circular loading indicator
- */
-const Spinner = ({ size = "w-10 h-10", color = "border-orange-500", label = "Loading..." }: Partial<LoaderProps>) => (
-  <div 
-    className={cn("relative", size)}
-    role="status"
-    aria-label={label}
-  >
-    <div className={cn("absolute inset-0 rounded-full border-2 border-t-transparent animate-spin", color)} />
-    <div className={cn("absolute inset-0 rounded-full border-2 border-white/10")} />
+const Spinner = ({
+  size = "w-10 h-10",
+  color = "border-[#00FF88]",
+  label = "Loading...",
+}: Partial<LoaderProps>) => (
+  <div className={cn("relative", size)} role="status" aria-label={label}>
+    <div
+      className={cn(
+        "absolute inset-0 rounded-full border-2 border-t-transparent animate-spin",
+        color
+      )}
+    />
+    <div className="absolute inset-0 rounded-full border-2 border-[#00FF88]/15" />
     <span className="sr-only">{label}</span>
   </div>
 );
 
-/**
- * Skeleton Component - Placeholder for loading content
- */
-const Skeleton = ({ width = "w-full", height = "h-4", className }: Partial<LoaderProps>) => (
-  <div 
+const Skeleton = ({
+  width = "w-full",
+  height = "h-4",
+  className,
+}: Partial<LoaderProps>) => (
+  <div
     className={cn(
-      "bg-white/5 rounded-md relative overflow-hidden",
+      "bg-[#0D1C16]/60 rounded-md relative overflow-hidden border border-[#00FF88]/10",
       width,
       height,
       className
@@ -55,16 +54,17 @@ const Skeleton = ({ width = "w-full", height = "h-4", className }: Partial<Loade
       initial={{ x: "-100%" }}
       animate={{ x: "100%" }}
       transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
-      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent w-1/2 h-full"
+      className="absolute inset-0 bg-gradient-to-r from-transparent via-[#00FF88]/15 to-transparent w-1/2 h-full"
     />
   </div>
 );
 
-/**
- * Progress Component - Horizontal progress bar
- */
-const Progress = ({ progress = 0, color = "bg-orange-500", label = "Loading progress" }: Partial<LoaderProps>) => (
-  <div 
+const Progress = ({
+  progress = 0,
+  color = "bg-[#00FF88]",
+  label = "Loading progress",
+}: Partial<LoaderProps>) => (
+  <div
     className="w-full space-y-2"
     role="progressbar"
     aria-valuenow={progress}
@@ -72,7 +72,7 @@ const Progress = ({ progress = 0, color = "bg-orange-500", label = "Loading prog
     aria-valuemax={100}
     aria-label={label}
   >
-    <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
+    <div className="h-1 w-full bg-[#0D1C16] rounded-full overflow-hidden border border-[#00FF88]/15">
       <motion.div
         className={cn("h-full", color)}
         initial={{ width: 0 }}
@@ -83,203 +83,170 @@ const Progress = ({ progress = 0, color = "bg-orange-500", label = "Loading prog
   </div>
 );
 
-/**
- * Premium Cinematic Full Page Loader
- */
+const BOOT_LINES = [
+  "INITIALIZING DIGITAL ENVIRONMENT...",
+  "LOADING INTERFACE MODULES...",
+  "ESTABLISHING CONNECTION...",
+  "ACCESS GRANTED",
+];
+
 const FullPageLoader = () => {
   const { setState } = useLoading();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
-  const marqueeRef = useRef<HTMLDivElement>(null);
-  const nameTopRef = useRef<HTMLDivElement>(null);
-  const nameBottomRef = useRef<HTMLDivElement>(null);
-  const bgRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const [visibleLines, setVisibleLines] = useState(1);
+  const [cardDismissed, setCardDismissed] = useState(false);
+  const [isSplitting, setIsSplitting] = useState(false);
 
-  useGSAP(() => {
-    // Fallback timer to prevent getting stuck on black screen if GSAP fails
-    const fallbackTimer = setTimeout(() => {
-      console.warn("Loader: GSAP animation took too long, forcing completion.");
+  useEffect(() => {
+    if (shouldReduceMotion) {
       setState("complete");
-    }, 10000);
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        clearTimeout(fallbackTimer);
-        setState("complete");
-      }
-    });
-
-    // Reset initial states
-    try {
-      gsap.set(bgRef.current, { opacity: 0 });
-      gsap.set(barRef.current, { scaleX: 0, height: "5px", opacity: 1, backgroundColor: "white" });
-      gsap.set(marqueeRef.current, { opacity: 0, height: 0 });
-      gsap.set(nameTopRef.current, { y: -50, opacity: 0, filter: "blur(10px)" });
-      gsap.set(nameBottomRef.current, { y: 50, opacity: 0, filter: "blur(10px)" });
-
-      // 1. BLACK → GRADIENT REVEAL (0.8s)
-      tl.to(bgRef.current, {
-        opacity: 1,
-        duration: 0.8,
-        ease: "expo.out"
-      });
-
-      // 2. WHITE BAR ENTRY (0.5s)
-      tl.to(barRef.current, {
-        scaleX: 1,
-        duration: 0.5,
-        ease: "power3.inOut"
-      }, "-=0.2");
-
-      // 3. BAR EXPANDS INTO TEXT CONTAINER (1.2s)
-      tl.to(barRef.current, {
-        height: "80px",
-        duration: 1.2,
-        ease: "power3.inOut"
-      });
-      tl.to(marqueeRef.current, {
-        opacity: 1,
-        height: "auto",
-        duration: 0.8,
-        ease: "power3.out"
-      }, "-=1.0");
-
-      // 4. NAME REVEAL (0.8s)
-      tl.to([nameTopRef.current, nameBottomRef.current], {
-        y: 0,
-        opacity: 1,
-        filter: "blur(0px)",
-        duration: 0.8,
-        stagger: 0.1,
-        ease: "power4.out"
-      }, "-=0.5");
-
-      // 5. FADE COLLAPSE (0.6s)
-      tl.to([nameTopRef.current, nameBottomRef.current, bgRef.current], {
-        opacity: 0,
-        duration: 0.6,
-        ease: "power2.inOut"
-      }, "+=1.0");
-      tl.to(barRef.current, {
-        height: "5px",
-        duration: 0.6,
-        ease: "power3.inOut"
-      }, "-=0.6");
-      tl.to(marqueeRef.current, {
-        opacity: 0,
-        duration: 0.3
-      }, "-=0.6");
-
-      // 6. HERO TRANSITION (0.9s)
-      // Vertical Expansion Wipe
-      tl.to(barRef.current, {
-        height: "100vh",
-        duration: 0.9,
-        ease: "expo.inOut",
-        onStart: () => {
-          setState("hero-entering");
-        }
-      });
-      
-      // Final fade of the white reveal bar
-      tl.to(barRef.current, {
-        opacity: 0,
-        duration: 0.4,
-        ease: "power2.out"
-      });
-    } catch (error) {
-      console.error("Loader: Animation error:", error);
-      setState("complete");
+      return;
     }
 
+    const t1 = setTimeout(() => setVisibleLines(2), 200);
+    const t2 = setTimeout(() => setVisibleLines(3), 430);
+    const t3 = setTimeout(() => setVisibleLines(4), 680);
+
+    // First cleanly retract the terminal card, then part the shutters
+    const dismissTimer = setTimeout(() => {
+      setCardDismissed(true);
+    }, 960);
+
+    const splitTimer = setTimeout(() => {
+      setIsSplitting(true);
+      setState("hero-entering");
+    }, 1120);
+
+    const done = setTimeout(() => setState("complete"), 1700);
+    const fallback = setTimeout(() => setState("complete"), 3200);
+
     return () => {
-      clearTimeout(fallbackTimer);
-      tl.kill();
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(dismissTimer);
+      clearTimeout(splitTimer);
+      clearTimeout(done);
+      clearTimeout(fallback);
     };
-  }, { scope: containerRef });
+  }, [setState, shouldReduceMotion]);
+
+  const progressPct = (visibleLines / BOOT_LINES.length) * 100;
 
   return (
-    <div ref={containerRef} className="fixed inset-0 z-[1000] bg-black flex items-center justify-center overflow-hidden">
-      {/* Cinematic Gradient Background */}
-      <div 
-        ref={bgRef}
-        className="absolute inset-0 z-0 opacity-0 overflow-hidden"
+    <div
+      className="fixed inset-0 z-[1000] pointer-events-none overflow-hidden"
+      aria-live="polite"
+    >
+      {/* Top Shutter Panel */}
+      <motion.div
+        initial={{ y: "0%" }}
+        animate={{ y: isSplitting ? "-104%" : "0%" }}
+        transition={{ duration: 0.56, ease: [0.77, 0, 0.175, 1] }}
+        className="absolute inset-x-0 top-0 h-1/2 bg-[#050807] border-b-2 border-[#00FF88]/70 shadow-[0_4px_24px_rgba(0,255,136,0.28)] overflow-hidden will-change-transform"
       >
-        <div className="absolute inset-0 animate-gradient-slow opacity-60">
-          <div className="absolute top-[-20%] right-[-20%] w-[100%] h-[100%] bg-[#6A00FF] rounded-full blur-[150px] opacity-40" />
-          <div className="absolute bottom-[-20%] left-[-20%] w-[100%] h-[100%] bg-[#FF5A00] rounded-full blur-[150px] opacity-40" />
-        </div>
-      </div>
-
-      {/* Grain/Noise Overlay (Inline data-URI to avoid external network lag) */}
-      <div className="absolute inset-0 z-[1] opacity-[0.08] pointer-events-none bg-[url('data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\'/%3E%3C/svg%3E')] mix-blend-overlay" />
-
-      {/* Names Reveal Wrapper */}
-      <div className="relative z-10 flex flex-col items-center justify-center w-full">
-        {/* ABHIRUP (Outline Text) */}
-        <div 
-          ref={nameTopRef}
-          className="text-[12vw] font-black tracking-tighter text-transparent select-none pointer-events-none mb-[-4vw]"
-          style={{ 
-            WebkitTextStroke: "2px rgba(255, 255, 255, 1)",  
-            filter: "drop-shadow(0 0 10px rgba(255,255,255,0.05))"
+        <div
+          className="absolute inset-0 opacity-25"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(0,255,136,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,255,136,0.07) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
           }}
-        >
-          ABHIRUP
+        />
+        <div className="absolute top-6 left-6 right-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-[#00FF88]/75">
+          <span>ABHIRUP.OS // KERNEL_BOOT</span>
+          <span>SEC_PROTOCOL: TLS_1.3</span>
         </div>
+      </motion.div>
 
-        {/* White Bar / Marquee Container */}
-        <div 
-          ref={barRef}
-          className="relative w-screen bg-white shadow-[0_0_50px_rgba(255,255,255,0.4)] flex items-center overflow-hidden z-20"
+      {/* Bottom Shutter Panel */}
+      <motion.div
+        initial={{ y: "0%" }}
+        animate={{ y: isSplitting ? "104%" : "0%" }}
+        transition={{ duration: 0.56, ease: [0.77, 0, 0.175, 1] }}
+        className="absolute inset-x-0 bottom-0 h-1/2 bg-[#050807] border-t-2 border-[#00FF88]/70 shadow-[0_-4px_24px_rgba(0,255,136,0.28)] overflow-hidden will-change-transform"
+      >
+        <div
+          className="absolute inset-0 opacity-25"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(0,255,136,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,255,136,0.07) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+        <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-[#82918A]">
+          <span>NODE: KOLKATA_IN</span>
+          <span className="text-[#00FF88]">
+            {isSplitting ? "PORTAL OPEN" : `SYNC ${Math.round(progressPct)}%`}
+          </span>
+        </div>
+      </motion.div>
+
+      {/* Centered Terminal Card (cleanly retracts before shutters part) */}
+      <div className="relative z-10 w-full h-full flex items-center justify-center px-4">
+        <motion.div
+          initial={{ scale: 0.96, opacity: 0 }}
+          animate={
+            cardDismissed
+              ? { scale: 0.94, opacity: 0 }
+              : { scale: 1, opacity: 1 }
+          }
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          className="w-full max-w-lg rounded-2xl bg-[#0A100E]/95 border border-[#00FF88]/35 p-6 md:p-8 shadow-[0_0_60px_rgba(0,255,136,0.16)]"
         >
-          <div ref={marqueeRef} className="w-full py-4 opacity-0 flex items-center">
-            <div className="flex whitespace-nowrap animate-marquee text-black font-black text-[5vw] tracking-tighter uppercase leading-none">
-              <span className="px-8 flex items-center">DESIGN • CODE • SECURE • DESIGN • CODE • SECURE • DESIGN • CODE • SECURE • DESIGN • CODE • SECURE • </span>
-              <span className="px-8 flex items-center">DESIGN • CODE • SECURE • DESIGN • CODE • SECURE • DESIGN • CODE • SECURE • DESIGN • CODE • SECURE • </span>
+          <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#00FF88]/15">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FF4655]/85" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/85" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#00FF88]" />
             </div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#00FF88]">
+              ABHIRUP.SARKAR // SYS
+            </span>
           </div>
-        </div>
 
-        {/* SARKAR (Outline Text) */}
-        <div 
-          ref={nameBottomRef}
-          className="text-[12vw] font-black tracking-tighter text-transparent select-none pointer-events-none mt-[-4.8vw]"
-          style={{ 
-            WebkitTextStroke: "2px rgba(255, 255, 255, 1)",
-            filter: "drop-shadow(0 0 10px rgba(255,255,255,0.05))"
-          }}
-        >
-          SARKAR
-        </div>
+          <div className="space-y-2.5 font-mono text-xs md:text-sm">
+            {BOOT_LINES.slice(0, visibleLines).map((line, idx) => {
+              const isGranted = idx === BOOT_LINES.length - 1;
+              return (
+                <motion.div
+                  key={line}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className={cn(
+                    "flex items-center gap-2.5",
+                    isGranted
+                      ? "text-[#00FF88] font-bold tracking-wider pt-1"
+                      : "text-[#A4FFCB]/85"
+                  )}
+                >
+                  <span className="text-[#00FF88]">&gt;</span>
+                  <span>{line}</span>
+                  {idx === visibleLines - 1 && !isGranted && (
+                    <span className="inline-block w-2 h-4 bg-[#00FF88] animate-pulse" />
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 h-1.5 w-full bg-[#050807] rounded-full overflow-hidden border border-[#00FF88]/20">
+            <motion.div
+              initial={{ width: "8%" }}
+              animate={{ width: `${progressPct}%` }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="h-full bg-gradient-to-r from-[#00C853] via-[#00FF88] to-[#A4FFCB] shadow-[0_0_16px_#00FF88]"
+            />
+          </div>
+        </motion.div>
       </div>
-
-      {/* CSS for marquee and gradient animations */}
-      <style>{`
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        @keyframes gradient-slow {
-          0%, 100% { transform: scale(1) translate(0, 0); }
-          50% { transform: scale(1.1) translate(-2%, 2%); }
-        }
-        .animate-marquee {
-          animation: marquee 30s linear infinite;
-        }
-        .animate-gradient-slow {
-          animation: gradient-slow 5s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 };
 
-/**
- * Main Loader Component
- */
-const Loader = ({ 
-  variant = "full-page", 
+const Loader = ({
+  variant = "full-page",
   className,
   size,
   color,
@@ -287,11 +254,11 @@ const Loader = ({
   progress,
   height,
   width,
-  fullscreen = false
+  fullscreen = false,
 }: LoaderProps) => {
   const containerClasses = cn(
     "flex items-center justify-center",
-    fullscreen && "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
+    fullscreen && "fixed inset-0 z-50 bg-[#050807]/80 backdrop-blur-sm",
     className
   );
 

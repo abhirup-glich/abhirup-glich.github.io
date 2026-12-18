@@ -103,7 +103,7 @@ describe("2. Project Explorer & 47 Projects Data Integrity", () => {
     const onProjectClick = vi.fn();
     render(<Projects onProjectClick={onProjectClick} />);
 
-    expect(screen.getByText("SELECTED WORK & EXPERIMENTS")).toBeInTheDocument();
+    expect(screen.getByText("03 // DEPLOYED PROJECTS")).toBeInTheDocument();
     expect(
       screen.getByText(/From intelligent desktop applications and computer vision/i)
     ).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("4. Navbar Updates", () => {
 
     render(<Navbar />);
 
-    const ownerNameMatches = screen.getAllByText(/ABHIRUP SARKAR/i);
+    const ownerNameMatches = screen.getAllByText(/ABHIRUP\.SARKAR/i);
     expect(ownerNameMatches.length).toBeGreaterThan(0);
     expect(screen.getByText("Virtual Valley →")).toBeInTheDocument();
   });
