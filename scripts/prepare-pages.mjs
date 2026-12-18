@@ -16,10 +16,12 @@ export function preparePages(root = process.cwd()) {
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
   writeFileSync(resolve(output, 'data/projects.json'), JSON.stringify(published));
 
-  // Pages serves directory index files, so direct visits to /admin and /404 work.
+  // Pages serves directory index files, so direct visits to /admin, /chronicles and /404 work.
   if (existsSync(resolve(output, 'index.html'))) {
     mkdirSync(resolve(output, 'admin'), { recursive: true });
     copyFileSync(resolve(output, 'index.html'), resolve(output, 'admin/index.html'));
+    mkdirSync(resolve(output, 'chronicles'), { recursive: true });
+    copyFileSync(resolve(output, 'index.html'), resolve(output, 'chronicles/index.html'));
     copyFileSync(resolve(output, 'index.html'), resolve(output, '404.html'));
   }
   writeFileSync(resolve(output, '.nojekyll'), '');

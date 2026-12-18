@@ -20,19 +20,38 @@ import Footer from "./components/Footer";
 import CustomCursor from "./components/CustomCursor";
 import TerminalPopup from "./components/TerminalPopup";
 import Loader from "./components/Loader";
+import ChroniclesGateway from "./components/chronicles/ChroniclesGateway";
+import { CHRONICLES_CHAPTERS } from "./components/chronicles/chroniclesData";
 
 import useSmoothScroll from "./lib/useSmoothScroll";
 
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
 const AdminPage = lazy(() => import("./components/admin/AdminPage"));
+const DigitalChronicles = lazy(
+  () => import("./components/chronicles/DigitalChronicles")
+);
 
 function App() {
-  const { state } = useLoading();
+  const { state, setState } = useLoading();
 
   const isAdminRoute =
     typeof window !== "undefined" &&
     (window.location.pathname.toLowerCase() === "/admin" ||
       window.location.pathname.toLowerCase().startsWith("/admin/"));
+
+  const getInitialChronicleIndex = (): number | null => {
+    if (typeof window === "undefined" || isAdminRoute) return null;
+    const path = window.location.pathname.toLowerCase().replace(/\/+$/, "");
+    if (path === "/chronicles") return 0;
+    if (path.startsWith("/chronicles/")) {
+      const slug = path.replace(/^\/chronicles\//, "").split("/")[0].trim();
+      const idx = CHRONICLES_CHAPTERS.findIndex(
+        (ch) => ch.slug === slug || `chapter-${ch.number}` === slug || ch.number === slug
+      );
+      return idx >= 0 ? idx : 0;
+    }
+    return null;
+  };
 
   const getInitialProject = (): ProjectRecord | null => {
     if (typeof window === "undefined" || isAdminRoute) return null;
@@ -66,10 +85,37 @@ function App() {
   const [selectedProject, setSelectedProject] = useState<ProjectRecord | null>(
     getInitialProject
   );
+  const [chronicleIndex, setChronicleIndex] = useState<number | null>(
+    getInitialChronicleIndex
+  );
+
+  // Skip the portfolio boot intro when entering directly into a chronicle URL
+  useEffect(() => {
+    if (chronicleIndex !== null && state !== "complete") {
+      setState("complete");
+    }
+  }, [chronicleIndex, state, setState]);
 
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
+      const lower = path.toLowerCase().replace(/\/+$/, "");
+      if (lower === "/chronicles") {
+        setSelectedProject(null);
+        setChronicleIndex(0);
+        return;
+      }
+      if (lower.startsWith("/chronicles/")) {
+        const slug = lower.replace(/^\/chronicles\//, "").split("/")[0].trim();
+        const idx = CHRONICLES_CHAPTERS.findIndex(
+          (ch) => ch.slug === slug || `chapter-${ch.number}` === slug || ch.number === slug
+        );
+        setSelectedProject(null);
+        setChronicleIndex(idx >= 0 ? idx : 0);
+        return;
+      }
+      setChronicleIndex(null);
+
       if (path.startsWith("/projects/")) {
         const slug = path
           .replace(/^\/projects\/?/, "")
@@ -114,6 +160,28 @@ function App() {
     window.history.pushState({}, "", "/#projects");
   };
 
+  const handleOpenChronicle = (index: number) => {
+    const safe = Math.max(0, Math.min(CHRONICLES_CHAPTERS.length - 1, index));
+    setSelectedProject(null);
+    setChronicleIndex(safe);
+    const ch = CHRONICLES_CHAPTERS[safe];
+    window.history.pushState({ chronicle: ch.slug }, "", `/chronicles/${ch.slug}`);
+  };
+
+  const handleExitChronicles = (hash?: string) => {
+    setChronicleIndex(null);
+    const target = hash ? `/${hash}` : "/#chronicles";
+    window.history.pushState({}, "", target);
+    if (hash) {
+      requestAnimationFrame(() => {
+        const el = document.querySelector(hash);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+  };
+
   useSmoothScroll();
 
   if (isAdminRoute) {
@@ -149,35 +217,41 @@ function App() {
     );
   }
 
+  const isChroniclesOpen = chronicleIndex !== null;
+
   return (
     <>
-      {state !== "complete" && <Loader key="loader" />}
+      {!isChroniclesOpen && state !== "complete" && <Loader key="loader" />}
 
       <main
         className={cn(
           "min-h-screen bg-[#050807] text-[#E6F4EC] selection:bg-[#00FF88]/30 selection:text-[#A4FFCB] overflow-x-hidden font-sans relative",
-          state !== "complete" && "h-screen overflow-hidden"
+          (state !== "complete" || isChroniclesOpen) && "h-screen overflow-hidden"
         )}
       >
         <MatrixRainBackground />
         <CustomCursor />
-        <TerminalPopup />
+        {!isChroniclesOpen && <TerminalPopup />}
 
-        <AnimatePresence>{!selectedProject && <Navbar />}</AnimatePresence>
+        <AnimatePresence>
+          {!selectedProject && !isChroniclesOpen && <Navbar />}
+        </AnimatePresence>
 
         <motion.div
           animate={{
-            opacity: selectedProject ? 0 : 1,
+            opacity: selectedProject || isChroniclesOpen ? 0 : 1,
             scale: selectedProject ? 0.985 : 1,
           }}
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           className={cn(
             "w-full origin-center relative z-10",
-            selectedProject && "pointer-events-none select-none h-screen overflow-hidden"
+            (selectedProject || isChroniclesOpen) &&
+              "pointer-events-none select-none h-screen overflow-hidden"
           )}
         >
           <Hero />
           <AboutMe />
+          <ChroniclesGateway onEnter={() => handleOpenChronicle(0)} />
           <Skills />
           <Projects onProjectClick={handleSelectProject} />
           <CommandTerminal />
@@ -208,6 +282,32 @@ function App() {
                   project={selectedProject}
                   onBack={handleCloseProjectDetail}
                   onSelectProject={handleSelectProject}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {isChroniclesOpen && (
+            <motion.div
+              key="digital-chronicles"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-0 z-[180] bg-[#040914]"
+            >
+              <Suspense
+                fallback={
+                  <div className="min-h-screen bg-[#040914] flex items-center justify-center text-[#7CC4FF]/80 font-mono text-xs uppercase tracking-[0.25em]">
+                    Opening The Digital Chronicles...
+                  </div>
+                }
+              >
+                <DigitalChronicles
+                  chapterIndex={chronicleIndex}
+                  onSelectChapter={handleOpenChronicle}
+                  onExit={handleExitChronicles}
                 />
               </Suspense>
             </motion.div>
